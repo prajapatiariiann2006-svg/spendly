@@ -8,7 +8,7 @@
 """SQLite data layer for Spendly."""
 import sqlite3
 from datetime import date
-from pathlib import Path
+from pathlib import Path 
 
 from werkzeug.security import generate_password_hash
 
@@ -91,5 +91,29 @@ def seed_db():
                     for day, amount, category, note in samples
                 ],
             )
+    finally:
+
+        conn.close()
+
+def get_user_by_email(email):
+    """Return the user row for this email, or None."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT * FROM users WHERE email = ?", (email,)
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def create_user(name, email, password):
+    """Insert a user and return the id. Duplicate emails raise IntegrityError."""
+    conn = get_db()
+    try:
+        with conn:
+            return conn.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                (name, email, generate_password_hash(password)),
+            ).lastrowid
     finally:
         conn.close()
